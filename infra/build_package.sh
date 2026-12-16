@@ -16,4 +16,7 @@ with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as package:
     for file in sorted(source.rglob("*")):
         if file.is_file():
             package.write(file, file.relative_to(source))
+
+if archive.stat().st_size >= 128 * 1024 * 1024:
+    raise SystemExit("Cloud Functions deployment ZIP exceeds 128 MiB")
 PY

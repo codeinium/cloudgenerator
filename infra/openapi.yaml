@@ -8,7 +8,7 @@ paths:
   /:
     get:
       operationId: form
-      x-yc-apigateway-integration: &web
+      x-yc-apigateway-integration:
         type: cloud_functions
         function_id: ${function_id}
         payload_format_version: "1.0"
@@ -18,13 +18,19 @@ paths:
   /jobs:
     get:
       operationId: listJobs
-      x-yc-apigateway-integration: *web
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${function_id}
+        payload_format_version: "1.0"
       responses:
         '200':
           description: HTML job list
     post:
       operationId: createJob
-      x-yc-apigateway-integration: *web
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${function_id}
+        payload_format_version: "1.0"
       responses:
         '303':
           description: Job accepted
@@ -37,7 +43,10 @@ paths:
           required: true
           schema:
             type: string
-      x-yc-apigateway-integration: *web
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${function_id}
+        payload_format_version: "1.0"
       responses:
         '303':
           description: Signed download URL
