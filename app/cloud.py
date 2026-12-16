@@ -30,7 +30,8 @@ class Cloud:
         self.queue = os.environ["QUEUE_URL"]
 
     def enqueue(self, job, delay=0):
-        payload = {key: job[key] for key in ("id", "title", "video_url", "created")}
+        payload = {key: job[key] for key in ("id", "title", "video_url")}
+        payload["created"] = int(job["created"])
         self.sqs.send_message(QueueUrl=self.queue, MessageBody=json.dumps(payload), DelaySeconds=delay)
 
     def put_if(self, job, condition, **options):

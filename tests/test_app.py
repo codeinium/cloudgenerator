@@ -1,9 +1,12 @@
+import json
 import time
+from decimal import Decimal
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from cloud import Cloud
 from server import create_app
-from worker import JobError, process, recognize_text, split_text, valid_disk_link
+from worker import JobError, Pipeline, process, recognize_text, split_text, valid_disk_link
 
 
 class FakeCloud:
@@ -50,6 +53,22 @@ class Tests(unittest.TestCase):
 
     def create(self, title="Лекция", video_url="invalid-url"):
         return self.client.post("/jobs", data={"title": title, "video_url": video_url})
+
+    def test_queue_accepts_creation_timestamp_read_from_ydb(self):
+        cloud = Cloud.__new__(Cloud)
+        cloud.sqs = Mock()
+        cloud.queue = "queue"
+        cloud.enqueue({"id": "test", "title": "Лекция", "video_url": "link", "created": Decimal(1000)})
+        message = json.loads(cloud.sqs.send_message.call_args.kwargs["MessageBody"])
+        self.assertEqual(message["created"], 1000)
+
+    def test_poll_accepts_submission_timestamp_read_from_ydb(self):
+        pipeline = Pipeline.__new__(Pipeline)
+        pipeline.cloud_request = Mock()
+        pipeline.cloud_request.return_value.json.return_value = {"done": False}
+        job = {"operation": "op", "submitted": Decimal(100)}
+        with patch("time.time", return_value=101.5):
+            self.assertEqual(pipeline.poll(job), ({}, 30))
 
     def test_create_and_list_statuses(self):
         self.assertEqual(self.create(" ", "https://disk.yandex.ru/i/file").status_code, 400)

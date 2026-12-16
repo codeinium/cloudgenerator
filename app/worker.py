@@ -266,7 +266,7 @@ class Pipeline:
         if "error" in operation:
             raise JobError("SpeechKit не смог распознать аудиодорожку.")
         if not operation.get("done"):
-            if time.time() - job["submitted"] > MAX_RECOGNITION_AGE:
+            if time.time() - int(job["submitted"]) > MAX_RECOGNITION_AGE:
                 raise JobError("Истекло время ожидания расшифровки в SpeechKit.")
             return {}, POLL_DELAY
 
