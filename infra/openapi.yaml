@@ -1,0 +1,42 @@
+openapi: 3.0.0
+info:
+  title: Lecture Notes
+  version: 1.0.0
+x-yc-apigateway:
+  service_account_id: ${service_account_id}
+paths:
+  /:
+    get:
+      operationId: form
+      x-yc-apigateway-integration: &web
+        type: serverless_containers
+        container_id: ${container_id}
+      responses:
+        '200':
+          description: HTML form
+  /jobs:
+    get:
+      operationId: listJobs
+      x-yc-apigateway-integration: *web
+      responses:
+        '200':
+          description: HTML job list
+    post:
+      operationId: createJob
+      x-yc-apigateway-integration: *web
+      responses:
+        '303':
+          description: Job accepted
+  /jobs/{id}/download:
+    get:
+      operationId: downloadNotes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration: *web
+      responses:
+        '303':
+          description: Signed download URL

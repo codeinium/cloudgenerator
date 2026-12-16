@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Генератор конспектов лекций{% endblock %}</title>
+  <style>
+    :root{color-scheme:light;--ink:#172825;--muted:#495f58;--line:#cdd8d2;--paper:#fbfcf8;--accent:#175744}
+    *{box-sizing:border-box}
+    body{margin:0;background:#eef3ed;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+    header{border-bottom:1px solid var(--line);background:var(--paper)}
+    nav,main{max-width:64rem;margin:auto;padding:1.2rem clamp(1rem,4vw,2.4rem)}
+    nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+    a{color:var(--accent);text-underline-offset:.2em}
+    .brand{font-weight:750;color:var(--ink);text-decoration:none}
+    main{padding-block:clamp(2rem,7vw,5rem)}
+    h1{font:500 clamp(2.2rem,6vw,4rem)/1.08 Georgia,serif;letter-spacing:-.04em;margin:0 0 1rem}
+    h2{margin:0;font-size:1.18rem;overflow-wrap:anywhere}
+    p{margin:0 0 1.4rem;color:var(--muted)}
+    form,.job,.empty{background:var(--paper);border:1px solid var(--line);border-radius:1rem}
+    form{max-width:40rem;padding:clamp(1rem,4vw,2rem)}
+    label{display:block;font-weight:650;margin-bottom:.3rem}
+    input{padding:.75rem;width:100%;margin-bottom:1.25rem;border:1px solid #8a9e95;border-radius:.45rem;background:white;color:var(--ink);font:inherit}
+    button{border:0;border-radius:.55rem;background:var(--accent);color:white;padding:.75rem 1rem;font:inherit;font-weight:650;cursor:pointer}
+    :focus-visible{outline:2px solid #945625;outline-offset:3px}
+    .toolbar,.summary,.details{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem 1rem;flex-wrap:wrap}
+    .toolbar{margin-bottom:1.25rem}
+    .toolbar h1{margin:0}
+    ol{list-style:none;padding:0;display:grid;gap:.8rem;margin:0}
+    .job,.empty{padding:1rem 1.25rem}
+    .details{justify-content:flex-start;font-size:.88rem;color:var(--muted);margin:.4rem 0}
+    .link{overflow-wrap:anywhere;font-size:.9rem;margin:.5rem 0}
+    .status{font-size:.83rem;font-weight:650;padding:.15rem .55rem;border-radius:1rem;background:#e8ede8}
+    .working{background:#e5edf9;color:#20456b}
+    .done{background:#e2f0e5;color:#255333}
+    .failed,.error{background:#f8e9e4;color:#7a2d21}
+    .error{border-radius:.5rem;padding:.65rem .85rem;margin:.65rem 0}
+    .empty{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header><nav aria-label="Основное меню">
+    <a class="brand" href="/">Конспекты лекций</a>
+    <a href="/jobs"{% if request.path == '/jobs' %} aria-current="page"{% endif %}>Список задач</a>
+  </nav></header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

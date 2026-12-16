@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Список задач · Конспекты лекций{% endblock %}
+{% block content %}
+<div class="toolbar"><h1>Список задач</h1><a href="/jobs">Обновить список</a></div>
+{% if jobs %}
+<ol>
+  {% for job in jobs %}
+  <li class="job" data-job-id="{{ job.id }}" data-status="{{ job.status }}">
+    <div class="summary"><h2>{{ job.title }}</h2><span class="status {{ job.status }}">{{ statuses[job.status] }}</span></div>
+    <div class="details"><time>{{ job.created|utc_time }}</time><span>ID {{ job.id }}</span></div>
+    <p class="link">{{ job.video_url }}</p>
+    {% if job.status == "done" %}
+    <a href="/jobs/{{ job.id }}/download">Скачать PDF</a>
+    {% elif job.status == "failed" %}
+    <p class="error">{{ job.error }}</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="empty">Список пока пуст. <a href="/">Создать конспект</a></p>
+{% endif %}
+{% endblock %}
