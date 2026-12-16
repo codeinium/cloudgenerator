@@ -99,90 +99,79 @@ resource "aws_dynamodb_table" "jobs" {
   }
 }
 
-resource "yandex_container_registry" "app" {
-  name = "${local.name}-registry"
-}
-
-resource "yandex_container_registry_iam_binding" "app" {
-  registry_id = yandex_container_registry.app.id
-  role        = "container-registry.images.puller"
-  members     = ["serviceAccount:${yandex_iam_service_account.roles["app"].id}"]
-}
-
-resource "terraform_data" "registry_cleanup" {
-  input = {
-    registry_id = yandex_container_registry.app.id
-    script      = abspath("${path.module}/registry_cleanup.py")
-  }
-
-  provisioner "local-exec" {
-    when    = destroy
-    command = "python3 \"$CLEANUP_SCRIPT\" \"$REGISTRY_ID\""
-    environment = {
-      CLEANUP_SCRIPT = self.input.script
-      REGISTRY_ID    = self.input.registry_id
-    }
-  }
-}
-
 locals {
   source_dir = abspath("${path.module}/..")
-  image_files = concat(
-    ["Dockerfile", ".dockerignore", "requirements.txt"],
+  package_files = concat(
+    ["Dockerfile", ".dockerignore", "requirements.txt", "infra/build_package.sh"],
     sort([for file in fileset(local.source_dir, "app/**") : file if !strcontains(file, "__pycache__/")])
   )
-  tag   = substr(sha256(join("", [for file in local.image_files : filesha256("${local.source_dir}/${file}")])), 0, 20)
-  image = "cr.yandex/${yandex_container_registry.app.id}/${local.name}-app:${local.tag}"
+  package_hash = sha256(join("", [for file in local.package_files : filesha256("${local.source_dir}/${file}")]))
+  package_path = abspath("${path.module}/.terraform/package-${local.package_hash}.zip")
 }
 
-resource "terraform_data" "image" {
-  triggers_replace = local.image
-  depends_on       = [terraform_data.registry_cleanup]
+resource "terraform_data" "package" {
+  triggers_replace = local.package_hash
 
   provisioner "local-exec" {
-    command = "sh \"$SOURCE_DIR/infra/build_image.sh\""
+    command = "sh \"$SOURCE_DIR/infra/build_package.sh\""
     environment = {
-      SOURCE_DIR = local.source_dir
-      IMAGE      = local.image
+      SOURCE_DIR   = local.source_dir
+      PACKAGE_PATH = local.package_path
     }
   }
 }
 
-resource "yandex_serverless_container" "app" {
+resource "yandex_storage_object" "package" {
+  bucket       = yandex_storage_bucket.files.id
+  key          = "deploy/${local.name}-${local.package_hash}.zip"
+  access_key   = yandex_iam_service_account_static_access_key.deploy.access_key
+  secret_key   = yandex_iam_service_account_static_access_key.deploy.secret_key
+  source       = local.package_path
+  source_hash  = local.package_hash
+  content_type = "application/zip"
+  depends_on   = [terraform_data.package]
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "yandex_function" "app" {
   for_each           = { web = 15, worker = 480 }
   name               = "${local.name}-${each.key}"
-  cores              = 1
-  memory             = each.key == "web" ? 256 : 2048
+  runtime            = "python312"
+  entrypoint         = "index.${each.key}"
+  memory             = each.key == "web" ? 384 : 2048
+  tmpfs_size         = each.key == "web" ? null : 512
   concurrency        = each.key == "web" ? 4 : 1
-  execution_timeout  = "${each.value}s"
+  execution_timeout  = tostring(each.value)
   service_account_id = yandex_iam_service_account.roles["app"].id
+  user_hash          = local.package_hash
 
-  image {
-    url = local.image
-    environment = {
-      APP_ROLE      = each.key
-      BUCKET        = yandex_storage_bucket.files.bucket
-      DOCUMENT_API  = yandex_ydb_database_serverless.jobs.document_api_endpoint
-      TABLE_NAME    = aws_dynamodb_table.jobs.name
-      QUEUE_URL     = yandex_message_queue.jobs.id
-      FOLDER_ID     = var.folder_id
-      NOTES_MODEL   = var.notes_model
-      S3_ACCESS_KEY = yandex_iam_service_account_static_access_key.app.access_key
-      S3_SECRET_KEY = yandex_iam_service_account_static_access_key.app.secret_key
-    }
+  package {
+    bucket_name = yandex_storage_bucket.files.id
+    object_name = yandex_storage_object.package.key
   }
 
-  depends_on = [
-    terraform_data.image, yandex_container_registry_iam_binding.app,
-    yandex_storage_bucket_iam_binding.app, yandex_ydb_database_iam_binding.app
-  ]
+  environment = {
+    BUCKET        = yandex_storage_bucket.files.bucket
+    DOCUMENT_API  = yandex_ydb_database_serverless.jobs.document_api_endpoint
+    TABLE_NAME    = aws_dynamodb_table.jobs.name
+    QUEUE_URL     = yandex_message_queue.jobs.id
+    FOLDER_ID     = var.folder_id
+    NOTES_MODEL   = var.notes_model
+    S3_ACCESS_KEY = yandex_iam_service_account_static_access_key.app.access_key
+    S3_SECRET_KEY = yandex_iam_service_account_static_access_key.app.secret_key
+  }
+
+  depends_on = [yandex_storage_bucket_iam_binding.app, yandex_ydb_database_iam_binding.app]
 }
 
-resource "yandex_serverless_container_iam_binding" "invoke" {
-  for_each     = yandex_serverless_container.app
-  container_id = each.value.id
-  role         = "serverless-containers.containerInvoker"
-  members      = ["serviceAccount:${yandex_iam_service_account.roles["invoke"].id}"]
+resource "yandex_function_iam_binding" "invoke" {
+  for_each    = yandex_function.app
+  function_id = each.value.id
+  role        = "functions.functionInvoker"
+  members     = ["serviceAccount:${yandex_iam_service_account.roles["invoke"].id}"]
 }
 
 resource "yandex_function_trigger" "queue" {
@@ -195,12 +184,12 @@ resource "yandex_function_trigger" "queue" {
     batch_cutoff       = "0"
   }
 
-  container {
-    id                 = yandex_serverless_container.app["worker"].id
+  function {
+    id                 = yandex_function.app["worker"].id
     service_account_id = yandex_iam_service_account.roles["invoke"].id
   }
 
-  depends_on = [yandex_serverless_container_iam_binding.invoke]
+  depends_on = [yandex_function_iam_binding.invoke]
 }
 
 resource "yandex_function_trigger" "recover" {
@@ -210,20 +199,19 @@ resource "yandex_function_trigger" "recover" {
     cron_expression = "0/5 * * * ? *"
   }
 
-  container {
-    id                 = yandex_serverless_container.app["worker"].id
+  function {
+    id                 = yandex_function.app["worker"].id
     service_account_id = yandex_iam_service_account.roles["invoke"].id
-    path               = "/recover"
   }
 
-  depends_on = [yandex_serverless_container_iam_binding.invoke]
+  depends_on = [yandex_function_iam_binding.invoke]
 }
 
 resource "yandex_api_gateway" "web" {
   name = "${local.name}-gateway"
   spec = templatefile("${path.module}/openapi.yaml", {
     service_account_id = yandex_iam_service_account.roles["invoke"].id
-    container_id       = yandex_serverless_container.app["web"].id
+    function_id        = yandex_function.app["web"].id
   })
-  depends_on = [yandex_serverless_container_iam_binding.invoke]
+  depends_on = [yandex_function_iam_binding.invoke]
 }

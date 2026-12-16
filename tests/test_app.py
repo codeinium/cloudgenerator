@@ -46,7 +46,7 @@ class FailingPipeline:
 class Tests(unittest.TestCase):
     def setUp(self):
         self.cloud = FakeCloud()
-        self.client = create_app(self.cloud, "web").test_client()
+        self.client = create_app(self.cloud).test_client()
 
     def create(self, title="Лекция", video_url="invalid-url"):
         return self.client.post("/jobs", data={"title": title, "video_url": video_url})

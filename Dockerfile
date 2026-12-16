@@ -1,9 +1,11 @@
-FROM python:3.12-slim-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core fonts-noto-cjk \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY app/ .
-USER 65534:65534
-CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 4 --timeout 505 'server:create_app()'"]
+FROM mwader/static-ffmpeg:7.1.1 AS ffmpeg
+FROM python:3.12-slim-bookworm AS fonts
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core
+
+FROM scratch AS function-package
+COPY --from=ffmpeg /ffmpeg /bin/ffmpeg
+COPY --from=ffmpeg /ffprobe /bin/ffprobe
+COPY --from=fonts /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /fonts/
+COPY --from=fonts /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf /fonts/
+COPY requirements.txt /
+COPY app/ /

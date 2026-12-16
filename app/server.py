@@ -1,5 +1,3 @@
-import json
-import os
 import time
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -17,33 +15,10 @@ STATUSES = {
 }
 
 
-def create_app(cloud=None, role=None, pipeline=None):
+def create_app(cloud=None):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 48 * 1024
     cloud = cloud or Cloud()
-    role = role or os.environ["APP_ROLE"]
-
-    if role == "worker":
-        from worker import Pipeline, process
-
-        pipeline = pipeline or Pipeline(cloud)
-
-        @app.post("/")
-        def receive():
-            for message in request.get_json()["messages"]:
-                payload = json.loads(message["details"]["message"]["body"])
-                process(cloud, pipeline, payload)
-            return "", 200
-
-        @app.post("/recover")
-        def recover():
-            now = int(time.time())
-            for job in cloud.jobs(active_only=True):
-                if job["due"] + 90 < now and job["lease"] < now:
-                    cloud.enqueue(job)
-            return "", 200
-
-        return app
 
     @app.after_request
     def headers(response):

@@ -19,9 +19,9 @@ terraform -chdir=infra apply
 terraform -chdir=infra output -raw site_url
 ```
 
-Terraform создаёт Container Registry, собирает образ Linux/amd64 и публикует его с помощью IAM-токена. Имя каждого ресурса начинается с `prefix-`. Для глобального имени бакета добавляется часть идентификатора каталога. Триггер очереди может начать работу через несколько минут после создания.
+Terraform использует Docker для упаковки статических Linux-бинарников FFmpeg и приложения. ZIP загружается в приватный Object Storage и разворачивается в Cloud Functions. Имя каждого ресурса начинается с `prefix-`. Для глобального имени бакета добавляется часть идентификатора каталога. Триггер очереди может начать работу через несколько минут после создания.
 
-Для развёртывания используются API Gateway, Serverless Containers, Container Registry, Message Queue, Managed Service for YDB, Object Storage, IAM и Resource Manager. Обработчик обращается к SpeechKit, AI Studio и API Яндекс Диска. Ключи Terraform помечены чувствительными и остаются в локальном state. Храните state в закрытом месте.
+Для развёртывания используются API Gateway, Cloud Functions, Message Queue, Managed Service for YDB, Object Storage, IAM и Resource Manager. Обработчик обращается к SpeechKit, AI Studio и API Яндекс Диска. Ключи Terraform помечены чувствительными и остаются в локальном state. Храните state в закрытом месте.
 
 ## Проверка
 
@@ -45,4 +45,4 @@ PYTHONPATH=app python3 -m unittest discover -s tests -v
 
 ## Удаление ресурсов
 
-После тестирования обновите `YC_TOKEN`, если срок действия истёк, и выполните `terraform -chdir=infra destroy` с теми же переменными. Terraform удалит управляемый бакет со всеми PDF, таблицу задач, очередь, контейнеры, триггеры и опубликованные в реестре образы.
+После тестирования обновите `YC_TOKEN`, если срок действия истёк, и выполните `terraform -chdir=infra destroy` с теми же переменными. Terraform удалит управляемый бакет с PDF и пакетом развёртывания, таблицу задач, очередь, функции и триггеры.

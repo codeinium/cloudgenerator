@@ -9,8 +9,9 @@ paths:
     get:
       operationId: form
       x-yc-apigateway-integration: &web
-        type: serverless_containers
-        container_id: ${container_id}
+        type: cloud_functions
+        function_id: ${function_id}
+        payload_format_version: "1.0"
       responses:
         '200':
           description: HTML form

@@ -21,6 +21,10 @@ LEASE_SECONDS = 540
 POLL_DELAY = 30
 MAX_RECOGNITION_AGE = 24 * 60 * 60 + 15 * 60
 
+PACKAGE = Path(__file__).parent
+FFMPEG = str(PACKAGE / "bin" / "ffmpeg")
+FFPROBE = str(PACKAGE / "bin" / "ffprobe")
+
 ERRORS = {
     "extract": "Не удалось загрузить видео или извлечь аудиодорожку.",
     "submit": "Не удалось отправить аудио на распознавание.",
@@ -73,6 +77,13 @@ def process(cloud, pipeline, payload):
         cloud.enqueue(next_job, delay=delay)
 
 
+def recover(cloud):
+    now = int(time.time())
+    for job in cloud.jobs(active_only=True):
+        if job["due"] + 90 < now and job["lease"] < now:
+            cloud.enqueue(job)
+
+
 def valid_disk_link(url):
     try:
         parsed = urlsplit(url)
@@ -123,7 +134,7 @@ def download_video(href, target):
 def encode_audio(video, audio):
     try:
         probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-protocol_whitelist", "file",
+            [FFPROBE, "-v", "error", "-protocol_whitelist", "file",
              "-show_entries", "format=duration:stream=codec_type,duration", "-of", "json", str(video)],
             check=True, capture_output=True, timeout=20,
         )
@@ -135,7 +146,7 @@ def encode_audio(video, audio):
         if duration > MAX_AUDIO_SECONDS:
             raise JobError("Аудиодорожка длится больше четырёх часов.")
         subprocess.run(
-            ["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file", "-i", str(video),
+            [FFMPEG, "-nostdin", "-v", "error", "-protocol_whitelist", "file", "-i", str(video),
              "-map", "0:a:0", "-vn", "-ac", "1", "-c:a", "libopus", "-b:a", "24k",
              "-vbr", "off", "-t", str(MAX_AUDIO_SECONDS), str(audio)],
             check=True, capture_output=True, timeout=165,
@@ -188,7 +199,7 @@ def make_pdf(title, notes):
     pdf.set_title(title)
     pdf.set_auto_page_break(auto=True, margin=18)
     pdf.set_margins(18, 18, 18)
-    font_dir = Path(os.environ.get("FONT_DIR", "/usr/share/fonts/truetype/dejavu"))
+    font_dir = Path(os.environ.get("FONT_DIR", PACKAGE / "fonts"))
     pdf.add_font("Lecture", fname=str(font_dir / "DejaVuSans.ttf"))
     pdf.add_font("Lecture", style="B", fname=str(font_dir / "DejaVuSans-Bold.ttf"))
     pdf.add_page()
@@ -204,27 +215,14 @@ def make_pdf(title, notes):
 
 
 class Pipeline:
-    def __init__(self, cloud):
+    def __init__(self, cloud, token):
         self.cloud = cloud
         self.folder = os.environ["FOLDER_ID"]
         self.model = os.environ["NOTES_MODEL"]
-        self.token = ""
-        self.token_expires = 0
-
-    def iam_headers(self):
-        if time.monotonic() >= self.token_expires:
-            response = requests.get(
-                "http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token",
-                headers={"Metadata-Flavor": "Google"}, timeout=(2, 5), allow_redirects=False,
-            )
-            response.raise_for_status()
-            data = response.json()
-            self.token = data["access_token"]
-            self.token_expires = time.monotonic() + max(int(data["expires_in"]) - 60, 0)
-        return {"Authorization": f"Bearer {self.token}", "x-folder-id": self.folder}
+        self.headers = {"Authorization": f"Bearer {token}", "x-folder-id": self.folder}
 
     def cloud_request(self, method, url, **kwargs):
-        response = requests.request(method, url, headers=self.iam_headers(), timeout=(5, 75),
+        response = requests.request(method, url, headers=self.headers, timeout=(5, 75),
                                     allow_redirects=False, **kwargs)
         response.raise_for_status()
         return response
