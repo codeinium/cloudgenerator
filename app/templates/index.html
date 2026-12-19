@@ -1,15 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Генератор конспектов лекций</h1>
-<p>Превратите запись лекции с Яндекс Диска в PDF с основными темами и выводами.</p>
-<form action="/jobs" method="post">
+<div class="intro">
+  <h1>Генератор конспектов лекций</h1>
+  <p>Получите PDF с основными темами и выводами лекции по публичной ссылке Яндекс Диска.</p>
+</div>
+<form class="form-card" action="/jobs" method="post">
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-  <label for="title">Название лекции</label>
-  <input id="title" name="title" value="{{ title|default('') }}" maxlength="250" required>
-  <label for="video-url">Ссылка на видео</label>
-  <input id="video-url" name="video_url" value="{{ video_url|default('') }}" maxlength="4096"
-         placeholder="https://disk.yandex.ru/i/…" inputmode="url" aria-describedby="hint" required>
-  <p id="hint">Публичная ссылка на MP4 до 440 МиБ и 4 часов.</p>
-  <button type="submit">Создать конспект</button>
+  <div class="field">
+    <label for="title">Название лекции</label>
+    <input id="title" name="title" value="{{ title|default('') }}" placeholder="Например, Введение в облачные технологии" maxlength="250" required>
+  </div>
+  <div class="field">
+    <label for="video-url">Ссылка на видео</label>
+    <input id="video-url" name="video_url" value="{{ video_url|default('') }}" maxlength="4096"
+           placeholder="https://disk.yandex.ru/i/…" inputmode="url" aria-describedby="hint" required>
+    <p id="hint" class="hint">Публичная ссылка на MP4 до 440 МиБ и 4 часов.</p>
+  </div>
+  <div class="form-actions">
+    <button class="button" type="submit">Создать конспект</button>
+  </div>
 </form>
 {% endblock %}

@@ -5,44 +5,133 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Генератор конспектов лекций{% endblock %}</title>
   <style>
-    :root{color-scheme:light;--ink:#172825;--muted:#495f58;--line:#cdd8d2;--paper:#fbfcf8;--accent:#175744}
-    *{box-sizing:border-box}
-    body{margin:0;background:#eef3ed;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-    header{border-bottom:1px solid var(--line);background:var(--paper)}
-    nav,main{max-width:64rem;margin:auto;padding:1.2rem clamp(1rem,4vw,2.4rem)}
-    nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-    a{color:var(--accent);text-underline-offset:.2em}
-    .brand{font-weight:750;color:var(--ink);text-decoration:none}
-    main{padding-block:clamp(2rem,7vw,5rem)}
-    h1{font:500 clamp(2.2rem,6vw,4rem)/1.08 Georgia,serif;letter-spacing:-.04em;margin:0 0 1rem}
-    h2{margin:0;font-size:1.18rem;overflow-wrap:anywhere}
-    p{margin:0 0 1.4rem;color:var(--muted)}
-    form,.job,.empty{background:var(--paper);border:1px solid var(--line);border-radius:1rem}
-    form{max-width:40rem;padding:clamp(1rem,4vw,2rem)}
-    label{display:block;font-weight:650;margin-bottom:.3rem}
-    input{padding:.75rem;width:100%;margin-bottom:1.25rem;border:1px solid #8a9e95;border-radius:.45rem;background:white;color:var(--ink);font:inherit}
-    button{border:0;border-radius:.55rem;background:var(--accent);color:white;padding:.75rem 1rem;font:inherit;font-weight:650;cursor:pointer}
-    :focus-visible{outline:2px solid #945625;outline-offset:3px}
-    .toolbar,.summary,.details{display:flex;align-items:baseline;justify-content:space-between;gap:.65rem 1rem;flex-wrap:wrap}
-    .toolbar{margin-bottom:1.25rem}
-    .toolbar h1{margin:0}
-    ol{list-style:none;padding:0;display:grid;gap:.8rem;margin:0}
-    .job,.empty{padding:1rem 1.25rem}
-    .details{justify-content:flex-start;font-size:.88rem;color:var(--muted);margin:.4rem 0}
-    .link{overflow-wrap:anywhere;font-size:.9rem;margin:.5rem 0}
-    .status{font-size:.83rem;font-weight:650;padding:.15rem .55rem;border-radius:1rem;background:#e8ede8}
-    .working{background:#e5edf9;color:#20456b}
-    .done{background:#e2f0e5;color:#255333}
-    .failed,.error{background:#f8e9e4;color:#7a2d21}
-    .error{border-radius:.5rem;padding:.65rem .85rem;margin:.65rem 0}
-    .empty{color:var(--muted)}
+    :root {
+      color-scheme: light;
+      --ink: #20283a;
+      --muted: #657187;
+      --line: #e0e5ed;
+      --paper: #fff;
+      --accent: #354dbe;
+      --accent-hover: #293d9e;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: #f3f5fa;
+      color: var(--ink);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    header { background: var(--paper); border-bottom: 1px solid var(--line) }
+    nav, main { max-width: 62rem; margin: auto; padding-inline: clamp(1rem, 4vw, 2rem) }
+    nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1rem; flex-wrap: wrap; padding-block: .9rem }
+    a { color: var(--accent); text-underline-offset: .2em }
+    .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--ink); font-weight: 720; text-decoration: none }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      color: white;
+      background: var(--accent);
+      border-radius: .55rem;
+    }
+    .brand-mark::before {
+      content: "";
+      width: .8rem;
+      height: 1rem;
+      border: 1.5px solid white;
+      border-radius: .13rem;
+      background: repeating-linear-gradient(to bottom, white 0 1px, transparent 1px 3px) center .25rem / .43rem .45rem no-repeat;
+    }
+    .nav-links { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center }
+    .nav-link { color: var(--muted); font-size: .9rem; font-weight: 550; text-decoration: none; padding: .5rem .75rem; border-radius: .45rem }
+    .nav-link:hover, .nav-link[aria-current="page"] { color: var(--accent); background: #edf0fc }
+    main { padding-block: clamp(2.5rem, 6vw, 4.5rem) 4rem }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.85rem); line-height: 1.14; letter-spacing: -.045em; font-weight: 750 }
+    h2 { margin: 0; font-size: 1.12rem; font-weight: 680; overflow-wrap: anywhere }
+    p { margin: 0; color: var(--muted) }
+    .intro, .form-card { max-width: 43rem; margin-inline: auto }
+    .intro { margin-bottom: 1.7rem }
+    .intro p { margin-top: .8rem; max-width: 38rem }
+    .form-card, .job, .empty {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: .9rem;
+      box-shadow: 0 2px 6px #24304a06;
+    }
+    .form-card { padding: clamp(1.25rem, 4vw, 2rem); box-shadow: 0 8px 26px #24304a0a }
+    .field + .field { margin-top: 1.2rem }
+    label { display: block; font-size: .92rem; font-weight: 650; margin-bottom: .45rem }
+    input {
+      width: 100%;
+      padding: .8rem .85rem;
+      border: 1px solid #c9d1df;
+      border-radius: .45rem;
+      background: #fcfdff;
+      color: var(--ink);
+      font: inherit;
+    }
+    input::placeholder { color: #788497 }
+    input:focus { border-color: var(--accent) }
+    .hint { margin-top: .5rem; font-size: .82rem }
+    .form-actions { display: flex; align-items: center; gap: .8rem; margin-top: 1.6rem; flex-wrap: wrap }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.75rem;
+      padding: .65rem 1rem;
+      border: 1px solid transparent;
+      border-radius: .5rem;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 620;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .button:hover { background: var(--accent-hover) }
+    .button.secondary { background: var(--paper); color: var(--accent); border-color: var(--line) }
+    .button.secondary:hover { background: #edf0fc }
+    :focus-visible { outline: 2px solid #687cdd; outline-offset: 3px }
+    .toolbar, .summary, .details { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem 1rem }
+    .toolbar { margin-bottom: 1.6rem }
+    .toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem }
+    ol { list-style: none; padding: 0; display: grid; gap: .8rem; margin: 0 }
+    .job, .empty { padding: 1.25rem clamp(1rem, 3vw, 1.5rem) }
+    .details { justify-content: flex-start; font-size: .8rem; color: var(--muted); margin-top: .45rem; gap: .35rem .8rem; overflow-wrap: anywhere }
+    .details time { font-variant-numeric: tabular-nums }
+    .status { display: inline-flex; align-items: center; gap: .38rem; white-space: nowrap; font-size: .78rem; font-weight: 650; padding: .24rem .65rem; border-radius: 2rem; background: #edf0f5; color: #566478 }
+    .status::before { content: ""; width: .43rem; height: .43rem; border-radius: 50%; background: currentColor }
+    .status.working { background: #eaf0ff; color: #354dbe }
+    .status.done { background: #e6f4eb; color: #22623f }
+    .status.failed, .error { background: #fcecec; color: #9c333b }
+    .link { overflow-wrap: anywhere; font-size: .9rem; margin-top: .9rem }
+    .job-action { margin-top: 1rem }
+    .download { padding: .45rem .8rem; min-height: 2.2rem; font-size: .88rem }
+    .error { border-radius: .45rem; padding: .65rem .85rem; margin: .9rem 0 0; font-size: .9rem }
+    .form-card > .error { margin: 0 0 1.15rem }
+    .empty { text-align: center; padding-block: 2.4rem; color: var(--muted) }
+    .empty a { margin-top: .8rem }
+    @media (max-width: 36rem) {
+      nav { align-items: flex-start }
+      .nav-links { width: 100%; gap: .3rem }
+      .nav-link { padding-inline: .55rem }
+      .form-actions .button { width: 100% }
+      .summary { align-items: flex-start }
+    }
   </style>
 </head>
 <body>
-  <header><nav aria-label="Основное меню">
-    <a class="brand" href="/">Конспекты лекций</a>
-    <a href="/jobs"{% if request.path == '/jobs' %} aria-current="page"{% endif %}>Список задач</a>
-  </nav></header>
+  <header>
+    <nav aria-label="Основное меню">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Конспекты лекций</a>
+      <div class="nav-links">
+        <a class="nav-link" href="/"{% if request.path == '/' %} aria-current="page"{% endif %}>Новый конспект</a>
+        <a class="nav-link" href="/jobs"{% if request.path == '/jobs' %} aria-current="page"{% endif %}>Список задач</a>
+      </div>
+    </nav>
+  </header>
   <main>{% block content %}{% endblock %}</main>
 </body>
 </html>
